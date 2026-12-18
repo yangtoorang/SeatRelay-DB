@@ -43,8 +43,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\srcode}[1]{\texttt{#1}}
 \newcommand{\srhead}[1]{\par\medskip{\color{navy}\bfseries #1}\par\nobreak}
-\newcommand{\shot}[2]{\begin{minipage}[c]{.47\linewidth}\centering
-\includegraphics[height=50mm,width=.96\linewidth,keepaspectratio]{#1}\par\small #2\end{minipage}}
+\newcommand{\srclip}[2]{\href{https://youtu.be/WwK7SdqNTtI?t=#1s}{\textcolor{accent}{\small 영상 #2}}}
 \title{\color{navy}데이터베이스체제 텀프로젝트 최종 보고서\\[14pt]
 {\LARGE\bfseries SeatRelay}\\[5pt]\large 공연 좌석 예매 및 좌석별 취소표 대기 시스템}
 \author{SeatRelay \quad 개인 프로젝트}
@@ -407,36 +406,85 @@ TEST-30 & REQ-06 & 같은 예매 동시 취소 & 자동 배정 한 번 & 배정 
 PostgreSQL 16.16에서 30건과 네 시연 명령을 모두 통과했다. \href{https://github.com/yangtoorang/SeatRelay-DB/actions/runs/50296713185}{\textcolor{accent}{실행 결과 보기}}
 \clearpage
 
-\subsection{시연 상황별 결과}
-\srhead{정상 실행과 결과 검증}
-A-01이 이미 예매돼 있을 때 첫 대기자가 보는 신청 화면과, 기존 예매의 취소 후
-첫 대기자에게 표시되는 배정 결과다. 알림을 누르는 동작은 읽음 처리만 한다.
-\begin{figure}[!ht]
-\centering
-\shot{demo_wait.png}{자동 배정 동의와 예상 1번}
-\hfill
-\shot{demo_assigned.png}{기존 예매 취소 후 A-01 확정}
-\caption{두 도시 이야기 회차의 대기 신청과 배정 알림 화면}
-\end{figure}
-TEST-03에서는 C까지 대기한 뒤 A의 예매를 취소했다. B의 예매 출처는 WAITLIST,
-기존 대기 상태는 ASSIGNED였다. C의 순번은 1번이 됐고 관리자 통계의 확정과 대기는 각각 1건이었다.
-\srhead{동시 트랜잭션}
-두 스레드가 서로 다른 연결을 열고 동기화 지점에서 기다렸다가 같은 A-01을 예매했다.
-한 요청만 성공했다. 별도 SELECT 결과에서도 취소되지 않은 A-01 예매가 한 건이었다.
-같은 예매를 두 번 취소하는 실험에서는 첫 대기자에게 알림이 한 건만 생성됐다.
-\srhead{잘못된 입력}
-관리자가 좌석 목록을 비우거나 A-01을 두 번 적거나 형식에 맞지 않는 코드를 넣으면
-등록 전에 예외가 발생했다. 작품명으로 다시 조회한 결과는 0건이었다.
-기존 대기자가 빈 좌석으로 이동을 시도했을 때도 기존 순번이 1번으로 유지됐다.
-\srhead{실행 중 중단과 롤백}
-A의 예매를 취소하고 B를 ASSIGNED로 바꾼 직후 새 예매를 넣기 전에 연결을 종료했다.
-독립된 연결에서 A의 취소 시각은 NULL이었으며 B와 C의 순번은 각각 1번과 2번이었다.
-임시 CHECK 제약으로 재배정 INSERT를 실패시킨 경우에도 결과는 같았다.
+\subsection{웹 시연과 결과 검증}
+\srhead{정상 실행과 취소표 자동 배정 \hfill \srclip{172}{02:52}}
+뮤지컬 두 도시 이야기의 한 회차에서 관객 A가 A-01을 예매하고 B와 C가 순서대로
+대기를 신청했다. A가 취소하자 B에게 같은 좌석이 배정됐다. B가 알림을 열기 전에
+이미 예매가 확정되며, 알림을 확인하면 읽음 상태만 바뀐다.
 
+\medskip
+\noindent\begin{minipage}[c]{.42\linewidth}
+\centering\includegraphics[width=.96\linewidth]{demo_confirmed.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{.54\linewidth}
+{\small
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule 관객 & 취소 전 & 취소 후 \\ \midrule
+A & A-01 확정 & 취소 완료 \\
+B & 대기 1번 & A-01 확정 \\
+C & 대기 2번 & 대기 1번 \\
+\bottomrule
+\end{tabularx}
+\par\medskip
+왼쪽은 같은 작품에서 자동 배정을 다시 확인한 2월 25일 회차의 알림이다.
+영상의 1월 30일 회차와 같은 방식으로 첫 대기자에게 A-01이 배정됐다.}
+\end{minipage}
+
+\srhead{회차별 통계 대조 \hfill \srclip{219}{03:39}}
+영상에서 관리자가 2027년 1월 30일 00시 18분 회차를 조회했다. 전체 3석 중
+확정 1석, 잔여 2석, 대기 1명으로 예매율은 33.3\%였다.
+TEST-03에서도 B의 예매 출처는 \srcode{WAITLIST}, 기존 대기 상태는
+\srcode{ASSIGNED}였고, C의 순번은 1번이었다.
+
+\srhead{잘못된 입력과 등록 거절 \hfill \srclip{244}{04:04}}
+관리자가 새 회차의 좌석 목록에 \srcode{A-01, A-01}을 입력했다. 시스템은 중복을
+검출하고 서로 다른 코드를 입력하라는 메시지를 표시했다.
+
+\begin{center}
+\includegraphics[width=.80\linewidth]{demo_invalid.png}
+\end{center}
+TEST-13에서는 중복 코드, 빈 목록, 형식 오류를 각각 제출한 뒤 잘못 등록된 공연이
+0건임을 확인했다. TEST-08에서 빈 좌석 등으로 대기 이동을 요청했을 때도 기존 순번은
+1번으로 유지됐다.
+\clearpage
+
+\subsection{동시 트랜잭션과 롤백 검증}
+\srhead{같은 좌석에 대한 동시 요청 \hfill \srclip{305}{05:05}}
+TEST-02에서는 독립된 두 연결이 동기화 지점에서 기다렸다가 같은 회차의
+A-01을 동시에 예매했다. 한 요청이 성공하고 다른 요청은 거절됐다.
+취소되지 않은 예매를 DB에서 다시 집계한 결과도 한 건이었다.
+
+\begin{center}
+\includegraphics[width=.98\linewidth]{demo_concurrency.png}
+\end{center}
+TEST-30에서는 동일한 예매에 두 연결이 취소 요청을 보냈다. 대기자 B에게 좌석이
+한 번만 배정됐고, C는 대기 1번으로 남았다. 중복 취소로 다음 대기자의 순번이
+한 번 더 진행되는 일은 없었다.
+
+\srhead{커밋 전 연결 중단과 제약조건 위반 \hfill \srclip{344}{05:44}}
+TEST-12에서는 A의 예매를 취소하고 대기자 B의 상태를 \srcode{ASSIGNED}로 바꾼
+직후, 새 예매를 생성하기 전에 DB 연결을 끊었다. 다른 연결로 조회한 결과
+A의 취소 시각은 \srcode{NULL}이었고 B와 C의 순번은 각각 1번과 2번이었다.
+
+\begin{center}
+\includegraphics[width=.98\linewidth]{demo_rollback.png}
+\end{center}
+TEST-04에서는 임시 CHECK 제약조건으로 자동 배정 예매의 INSERT를 실패시켰다.
+이 경우에도 A의 예매와 두 대기자의 순번이 유지됐다. 두 실험 모두 취소와 재배정
+사이의 중간 상태가 DB에 남지 않았음을 보여 준다.
+
+\srhead{재현 절차와 전체 판정 \hfill \srclip{364}{06:04}}
+Windows 간편 실행 환경에서 웹 앱을 종료한 뒤 프로젝트 루트에서
+\srcode{verify.cmd}를 실행했다. 테스트는 별도 임시 스키마에서 실행되며,
+\srcode{verification-local.txt}에 결과가 기록된다. 영상의 최종 출력은
+\srcode{Ran 30 tests}와 \srcode{OK}로, 30건 모두 통과했다.
+
+수동으로 DB를 설치한 경우에는 프로젝트 가상환경에서 아래 명령으로 네 가지
+상황을 각각 재현할 수 있다.
 \begin{Verbatim}
 python src/run.py --demo normal
-python src/run.py --demo concurrent
 python src/run.py --demo invalid
+python src/run.py --demo concurrent
 python src/run.py --demo rollback
 \end{Verbatim}
 \clearpage
@@ -470,7 +518,7 @@ SeatRelay는 기존 예매를 취소한 뒤 첫 대기자에게 같은 좌석을
 \begin{itemize}
 \item 저장소 \quad \url{https://github.com/yangtoorang/SeatRelay-DB}
 \item 시연 동영상 \quad
-\href{https://github.com/yangtoorang/SeatRelay-DB\#demo-video}{\textcolor{accent}{README의 시연 동영상 항목 열기}}
+\textcolor{accent}{\url{https://youtu.be/WwK7SdqNTtI}} \quad (6분 22초)
 \item 재현 자료 \quad \srcode{src/verify.py}, \srcode{docs/SeatRelay\_spec.xlsx},
 \srcode{docs/verification.txt}
 \end{itemize}
