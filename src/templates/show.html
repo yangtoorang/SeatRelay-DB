@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ info.title }} · 좌석 선택{% endblock %}
+{% block content %}
+<a href="/" class="back">{{ icon('left',17) }} 공연 목록</a>
+<div class="show-head">
+  {{ artwork(info.genre,info.title,true) }}
+  <div><span class="tag">{{ info.genre }}</span>{% if film %} <small>국내 개봉 {{ film.release.strftime('%Y.%m.%d') }} · 시연용 회차</small>{% endif %}<h1>{{ info.title }}</h1><p>{{ showtime(info.starts_at) }}</p></div>
+</div>
+{% if times %}
+<nav class="times" aria-label="회차 선택">{% for t in times %}<a href="{{ url_for('show',pid=t.performance_id) }}" {% if t.performance_id==info.performance_id %}aria-current="page"{% endif %}>{{ stamp(t.starts_at) }}</a>{% endfor %}</nav>
+{% endif %}
+<div class="seat-layout">
+<section class="panel auditorium">
+  <div class="section-head"><h2>좌석 선택</h2><p>잔여 <strong>{{ available }}</strong> / {{ total }}석</p></div>
+  <div class="key"><span>{{ '예매 가능' if opened else '빈 좌석' }}</span><span>{{ '취소표 대기' if opened else '예매 좌석' }}</span>
+    {% if own %}<span class="{{ 'booked-key' if own.mine else 'queued-key' }}">{{ '내 예매' if own.mine else '내 대기' }}</span>{% elif opened %}<span class="selection-key">선택 좌석</span>{% endif %}</div>
+  <div class="stage">{{ 'SCREEN' if info.genre=='영화' else 'STAGE' }}</div>
+  <div class="map">
+  {% for name,items in groups %}
+    <div class="seatrow">
+      <b>{{ name }}</b>
+      <div class="places">
+      {% for s in items %}
+        {% set label = '접수 종료' if not opened else '내 예매' if s.mine else ('내 대기 ' ~ s.my_pos ~ '번') if s.my_pos else '빈 좌석' if s.available and own else '예매 가능' if s.available else ('예매 완료, 대기 ' ~ s.waiting ~ '명') %}
+        <button type="button" class="seat {{ 'free' if s.available else 'taken' }}{% if s.mine %} my-booking{% elif s.my_pos %} my-queue{% endif %}"
+          data-code="{{ s.seat_code }}" data-free="{{ s.available|int }}" aria-pressed="false"
+          data-waiting="{{ s.waiting }}" title="{{ s.seat_code }} {{ label }}" aria-label="{{ s.seat_code }} {{ label }}"
+          {% if own or not opened or (g.user and g.user.role!='VIEWER') %}disabled{% endif %}>{{ s.seat_code.split('-')[-1] }}</button>
+      {% endfor %}
+      </div>
+      <b aria-hidden="true">{{ name }}</b>
+    </div>
+  {% endfor %}
+  </div>
+  <p class="hint">{{ icon('info',16) }} {% if not opened %}예매와 대기 접수가 끝난 회차예요.{% elif own %}내 예매·대기에서 신청 내역을 관리할 수 있어요.{% elif g.user and g.user.role=='ADMIN' %}좌석 위에 마우스를 올리면 대기 인원이 보여요.{% else %}회색 좌석을 선택하면 대기 인원과 예상 순번이 보여요.{% endif %}</p>
+</section>
+<aside class="panel summary">
+  <h2>{{ icon('ticket',23) }} 선택 내역</h2>
+  <strong>{{ info.title }}</strong>
+  <p>{{ showtime(info.starts_at) }}</p>
+  {% if opened and own %}
+  <div class="own-summary {{ 'booked' if own.mine else 'queued' }}">
+    <b>{{ own.seat_code }} · {{ '예매 확정' if own.mine else '대기 ' ~ own.my_pos ~ '번' }}</b>
+    <small>{% if own.mine %}이 좌석을 기다리는 관객은 {{ own.waiting }}명이에요.{% else %}앞에 {{ own.my_pos - 1 }}명 · 전체 {{ own.waiting }}명 대기 중{% endif %}</small>
+  </div>
+  <a class="action" href="{{ url_for('mine',_anchor='bookings' if own.mine else 'waiting') }}">내 예매·대기 관리 {{ icon('forward',17) }}</a>
+  {% elif opened and g.user and g.user.role=='VIEWER' %}
+  <form id="selection" method="post" data-book="{{ url_for('select_seat',pid=info.performance_id,action='book') }}" data-wait="{{ url_for('select_seat',pid=info.performance_id,action='wait') }}">
+    {{ csrf() }}<input name="seat" type="hidden">
+    <strong id="choice" aria-live="polite">좌석을 선택해 주세요.</strong>
+    <div class="queue-info" id="queue-info" aria-live="polite" hidden></div>
+    <label id="consent" hidden><input type="checkbox" name="agree" value="yes"><span>취소표가 생기면 이 좌석의 예매가 자동 확정되는 데 동의합니다.</span></label>
+    <button id="submit" disabled>좌석 선택</button>
+  </form>
+  {% elif not opened %}<p>이미 시작된 회차입니다.</p>
+  {% elif not g.user %}
+  <a class="action" id="login-link" href="{{ url_for('login',pid=info.performance_id) }}">로그인하고 예매하기 {{ icon('forward',17) }}</a>
+  <dialog id="guest-dialog" aria-labelledby="guest-title" aria-describedby="guest-question">
+    <form method="dialog"><span class="tag" id="guest-seat"></span>
+      <h2 id="guest-title">로그인이 필요해요</h2>
+      <div class="queue-info" id="guest-queue" hidden></div>
+      <p id="guest-question">로그인하면 선택한 좌석으로 돌아와요.</p>
+      <div class="answers"><button class="quiet" value="no">닫기</button><button type="button" id="go-login" autofocus>로그인</button></div>
+    </form>
+  </dialog>
+  {% else %}<p>관객 계정에서 예매할 수 있어요.</p>{% endif %}
+  <div class="tip">한 회차당 예매 또는 대기 1건만 가능해요.</div>
+</aside>
+</div>
+<script src="{{ url_for('static',filename='seats.js',v='relay4') }}" defer></script>
+{% endblock %}

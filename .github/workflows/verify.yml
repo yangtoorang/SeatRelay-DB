@@ -1,0 +1,54 @@
+name: Verify PostgreSQL 16
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/run.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: seatrelay
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d seatrelay"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python packages
+        run: python -m pip install -r src/requirements.txt
+      - name: Initialize empty database
+        run: |
+          psql -h 127.0.0.1 -U postgres -d seatrelay -v ON_ERROR_STOP=1 --single-transaction -f sql/schema.sql -f sql/seed.sql -f sql/catalog.sql
+          psql -h 127.0.0.1 -U postgres -d seatrelay -c 'SELECT version(), (SELECT count(*) FROM app_user) AS users, (SELECT count(*) FROM performance) AS shows, (SELECT count(*) FROM seat) AS seats;'
+          cp .env.example .env
+      - name: Verify 30 cases
+        run: python src/run.py --verify </dev/null
+      - name: Verify all four demonstrations
+        run: |
+          for scenario in normal concurrent invalid rollback; do
+            echo "python src/run.py --demo $scenario"
+            python src/run.py --demo "$scenario" </dev/null
+          done
+      - name: Check web application
+        run: |
+          python src/run.py </dev/null &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --fail --retry 6 --retry-connrefused --retry-delay 2 -sS http://127.0.0.1:5056/ -o home.html
+          grep -q 'SeatRelay' home.html
+          grep -Eq 'https://www.ko(bis|pis).or.kr/' home.html

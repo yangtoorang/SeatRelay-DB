@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}로그인{% endblock %}
+{% block content %}
+<section class="login-box">
+  <img src="{{url_for('static',filename='mark.svg')}}" alt="" width="45" height="45">
+  <h1>로그인</h1>
+  <p>{% if request.args.get('pid') %}로그인 후 선택한 회차로 돌아가요.{% else %}내 예매와 취소표 대기 순번을 확인하세요.{% endif %}</p>
+  <form method="post" class="stack">
+    {{ csrf() }}
+    <label>아이디<input name="login" required autocomplete="username" placeholder="아이디 입력" autofocus maxlength="100"></label>
+    <label>비밀번호<input type="password" name="password" required autocomplete="current-password" placeholder="비밀번호 입력"></label>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <button>로그인 {{ icon('forward',18) }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}공연 운영{% endblock %}
+{% block content %}
+{% macro rate(r) %}<div class="rate"><progress max="100" value="{{ r.rate }}" aria-label="예매율"></progress>{{ "%.1f"|format(r.rate) }}%</div>{% endmacro %}
+<div class="ops-head"><div><span class="overline">DASHBOARD</span><h1>공연 운영</h1></div><a class="action" href="#create">+ 회차 개설</a></div>
+<form method="get" class="panel filters">
+  <label>시작일<input type="date" name="since" value="{{ since or '' }}"></label>
+  <label>종료일<input type="date" name="until" value="{{ until or '' }}"></label>
+  <label>장르<select name="genre"><option value="">전체 장르</option>{% for g in genres %}<option {% if g==filter_kind %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></label>
+  <button>조회</button><a class="action quiet" href="/admin">초기화</a>
+</form>
+<div class="metrics">
+  <div>전체 예매율<strong>{% if not capacity %}—{% elif booked and booked*100/capacity < 0.1 %}0.1% 미만{% else %}{{ "%.1f"|format(booked*100/capacity) }}%{% endif %}</strong></div>
+  <div>전체 좌석<strong>{{ "{:,}".format(capacity) }}석</strong></div>
+  <div>확정 예매<strong>{{ booked }}석</strong></div>
+  <div>잔여 좌석<strong>{{ "{:,}".format(capacity-booked) }}석</strong></div>
+  <div>대기 인원<strong>{{ waiting }}명</strong></div>
+</div>
+<p class="demo-note">한국 시간 기준 회차 시작일로 조회합니다. 예매율은 전체 좌석 중 취소되지 않은 예매의 비율입니다. 대기 인원은 시작 전 회차만 집계합니다.</p>
+<section class="analytics">
+  <div class="panel"><h2>예매 처리 내역</h2>
+    <dl><dt>전체 발급</dt><dd>{{ "{:,}".format(issued) }}건</dd>
+        <dt>취소표 자동 배정</dt><dd>{{ "{:,}".format(assigned) }}건</dd>
+        <dt>예매 취소</dt><dd>{{ "{:,}".format(cancelled) }}건{% if issued %} · {{ "%.1f"|format(100*cancelled/issued) }}%{% endif %}</dd></dl>
+    <p>발급과 자동 배정은 이후 취소된 건도 포함합니다. 취소율은 전체 발급 건수를 기준으로 계산합니다.</p>
+  </div>
+  <div class="panel"><h2>대기 인원이 많은 회차</h2>
+    {% for row in popular %}
+      <a href="{{ url_for('show',pid=row.performance_id) }}"><span>{{ row.title }} <small>{{ stamp(row.starts_at) }}</small></span><progress max="{{ popular[0].waiting }}" value="{{ row.waiting }}"></progress><b>{{ row.waiting }}명</b></a>
+    {% else %}<p>현재 취소표 대기자가 있는 회차가 없습니다.</p>{% endfor %}
+  </div>
+</section>
+{% if stats %}
+<h2>장르별 현황</h2>
+<div class="panel scroll report"><table>
+<thead><tr><th>장르</th><th>회차</th><th>전체 좌석</th><th>확정</th><th>잔여</th><th>대기</th><th>예매율</th></tr></thead>
+<tbody>{% for r in groups %}<tr><th>{{ r.genre }}</th><td>{{ r.shows }}</td><td>{{ r.capacity }}</td><td>{{ r.booked }}</td><td>{{ r.capacity-r.booked }}</td><td>{{ r.waiting }}</td><td>{{ rate(r) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>회차별 현황 <small>총 {{ stats|length }}회</small></h2>
+<div class="panel scroll report performances"><table>
+<thead><tr><th>작품</th><th>시작 시각</th><th>전체 좌석</th><th>확정</th><th>잔여</th><th>대기</th><th>예매율</th></tr></thead>
+<tbody>{% for r in stats %}<tr><td><small>{{ r.genre }}</small><br><a href="/shows/{{ r.performance_id }}">{{ r.title }}</a></td><td>{{ r.starts_at.strftime('%Y.%m.%d %H:%M') }}</td><td>{{ r.capacity }}</td><td>{{ r.booked }}</td><td>{{ r.remaining }}</td><td>{{ r.waiting }}</td><td>{{ rate(r) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="panel">선택한 기간과 장르에 해당하는 회차가 없습니다.</p>{% endif %}
+<details class="renew panel" id="renew">
+  <summary>시연용 회차 추가</summary>
+  <p>기본 작품의 모든 회차가 끝났을 때만 작품당 1회씩 추가합니다. 기존 예매와 대기 기록은 유지됩니다.</p>
+  <form action="{{ url_for('renew') }}" method="post">{{ csrf() }}
+    <label><input type="checkbox" name="confirm" value="yes" required> 등록된 기본 작품에 다음 7일간의 시연 회차를 추가합니다.</label>
+    <button class="quiet">회차 추가</button>
+  </form>
+</details>
+<h2 id="create">회차 개설</h2>
+<p class="demo-note">홈 검색에 표시할 때는 포스터가 있는 기존 작품을 선택하세요. 새 작품은 등록 후 ‘예매 화면 열기’ 링크로 관객이 접속할 수 있습니다.</p>
+<form method="post" class="panel stack">{{ csrf() }}
+<label>작품 선택<select name="concert" id="concert"><option value="">새 작품</option>{% for c in concerts %}<option value="{{ c.concert_id }}">[{{ c.genre }}] {{ c.title }} (#{{ c.concert_id }})</option>{% endfor %}</select></label>
+<div id="new-work" class="stack"><label>새 작품 장르<select name="genre" required><option value="">장르 선택</option>{% for x in genres %}<option value="{{ x }}">{{ x if x!='공연' else '기타 공연' }}</option>{% endfor %}</select></label>
+<label>새 작품명<input name="title" maxlength="120" required></label></div>
+<label>시작 시각 (한국 시간)<input name="starts" type="datetime-local" required></label>
+<label>좌석 코드 (쉼표 또는 공백으로 구분)<textarea name="seats" required placeholder="A-01, A-02, B-01, B-02"></textarea></label>
+<div class="preset"><span>좌석 자동 입력</span>
+  <button class="quiet" type="button" data-rows="2">16석</button>
+  <button class="quiet" type="button" data-rows="4">32석</button>
+  <button class="quiet" type="button" data-rows="6">48석</button>
+</div>
+<button>회차 등록</button></form>
+<script>
+const concert = document.querySelector('#concert');
+const seats = document.querySelector('[name=seats]');
+document.querySelectorAll('[data-rows]').forEach(button => button.addEventListener('click', () => {
+  if (seats.value.trim() && !confirm('입력한 좌석 목록을 새 구성으로 바꿀까요?')) return;
+  seats.value = Array.from({length: Number(button.dataset.rows)}, (_,i) =>
+    Array.from({length: 8}, (_,j) => String.fromCharCode(65+i) + '-0' + (j+1)).join(', ')
+  ).join('\n');
+  seats.rows = Number(button.dataset.rows);
+}));
+function showFields(){
+  const fields = document.querySelector('#new-work');
+  fields.hidden = Boolean(concert.value);
+  fields.querySelectorAll('select,input').forEach(el=>el.disabled=fields.hidden);
+}
+concert.addEventListener('change',showFields);
+window.addEventListener('pageshow',showFields);
+showFields();
+</script>
+{% endblock %}

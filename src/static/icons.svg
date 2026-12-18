@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="search" viewBox="0 0 24 24"><path d="M20.8 20.8 16 16 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21c0-8 16-8 16 0"/></symbol>
+<symbol id="ticket" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 1 1-1ZM15 5v2m0 4v2m0 4v2"/></symbol>
+<symbol id="logout" viewBox="0 0 24 24"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M10 12h11m-5-5 5 5-5 5"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 4c0 6-3 9-8 9 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-9Zm9-2v6m-3-3h6"/></symbol>
+<symbol id="masks" viewBox="0 0 24 24"><path d="M3 5c5 1.5 8 1.5 12 0v4m-4 9c-6 2-8-6-8-9V5M6 10h1m3 0h1M7 15q1-1 2-1M12 11c4 1 6 0 9-1v4q0 5-4.5 7Q12 19 12 15Z M14 14h.1m4-.5h.1M15 17q1 1 2 0"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><path d="M3 10h18v9q0 2-2 2H5q-2 0-2-2ZM3 10 2 6l18-4 1 4ZM7 5l3 3m3-4 3 3"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><path d="M19.5 4.5a5 5 0 1 1-7 7 5 5 0 0 1 7-7ZM11 8 3 18l3 3 10-8M6 16l2 2"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 17V6l12-3v12M9 10l12-3M9 17c0 4-6 5-6 1 0-3 6-4 6-1ZM21 15c0 4-6 5-6 1 0-3 6-4 6-1Z"/></symbol>
+<symbol id="curtain" viewBox="0 0 24 24"><path d="M2 4h20M3 4v16h5l-2-7c5-1 6-6 6-9 0 3 1 8 6 9l-2 7h5V4M3 13h3m12 0h3M8 20h8"/></symbol>
+<symbol id="dance" viewBox="0 0 24 24"><path d="M14 4a1.8 1.8 0 1 1-3.6 0A1.8 1.8 0 1 1 14 4M4 7q10 5 16-4m-8 6v3l-6 4q6 3 12 0l-6-4m-1 6v4m4-4 5 2"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 8h.01M12 12v4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M4 3h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1v-5q0-1 1-1Z M15 3h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1v-5q0-1 1-1Z M4 14h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1v-5q0-1 1-1Z M15 14h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1v-5q0-1 1-1Z"/></symbol>
+</svg>

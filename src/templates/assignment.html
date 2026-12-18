@@ -1,0 +1,24 @@
+{% from "icons.html" import icon, artwork with context %}
+<dialog id="assignment-dialog" class="assignment" aria-labelledby="assigned-title" aria-describedby="assigned-desc">
+  <form method="post" action="{{ url_for('mark_seen') }}" id="acknowledge">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit" class="close" aria-label="알림 닫기">{{ icon('close') }}</button>
+    <div class="seal">{{ icon('check',26) }}</div>
+    <h2 id="assigned-title">기다리던 좌석이 확정됐어요!</h2>
+    <p id="assigned-desc">신청하신 취소표가 자동으로 배정됐어요.</p>
+    <div class="assigned-list">
+    {% for row in g.assignments %}
+      <input type="hidden" name="booking_id" value="{{ row.booking_id }}">
+      <div class="assigned-row">
+        {{ artwork(row.genre,row.title,true) }}
+        <div><strong>{{ row.title }}</strong><time>{{ showtime(row.starts_at) }}</time><b>{{ row.seat_code }} 좌석</b></div>
+      </div>
+    {% endfor %}
+    </div>
+    <p id="ack-error" role="alert" hidden>읽음 상태를 저장하지 못했어요. 예매는 그대로 유지돼요. 다시 시도하거나 ×로 닫아 주세요.</p>
+    <div class="answers">
+      <button type="submit" class="quiet">닫기</button>
+      <button type="submit" id="open-mine" autofocus>{{ '확인했어요' if request.endpoint=='mine' else '내 예매 보기' }} {{ icon('forward',17) }}</button>
+    </div>
+  </form>
+</dialog>

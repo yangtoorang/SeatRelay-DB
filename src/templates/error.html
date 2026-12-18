@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}요청 확인{% endblock %}{% block content %}<h1>요청을 처리할 수 없습니다</h1><p role="alert">{{ message }}</p><a href="/">공연 목록으로</a>{% if g.user and g.user.role=='VIEWER' %} · <a href="/mine">내 예매·대기</a>{% endif %}{% endblock %}

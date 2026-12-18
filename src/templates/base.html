@@ -1,0 +1,53 @@
+{% from "icons.html" import icon, artwork with context -%}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>포스터 전용 · {% block title %}영화·공연 예매{% endblock %} · SeatRelay</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static',filename='mark.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css',v='final17') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='ticket.css',v='final17') }}">
+<script src="{{ url_for('static',filename='site.js',v='final17') }}" defer></script>
+</head>
+<body class="page-{{ request.endpoint or 'error' }}"{% if g.user and g.user.role=='VIEWER' and request.endpoint in ('index','mine','show') %} data-notify="{{ session.csrf }}"{% endif %}>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro brand() %}<a class="brand" href="/" aria-label="SeatRelay 홈"><img src="{{url_for('static', filename='mark.svg')}}" width="35" height="35" alt=""><span>Seat<b>Relay</b></span></a>{% endmacro %}
+<header class="masthead">
+  <div class="wrap bar">
+    {{ brand() }}
+    <form class="searchbox" action="/" role="search">
+      {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+      <button aria-label="검색">{{ icon('search',21) }}</button>
+      <input name="q" type="search" aria-label="작품명" placeholder="공연, 영화를 검색해 보세요" value="{{ keyword or '' }}" maxlength="120">
+      <label class="date-search" title="날짜로 찾기">
+        {{ icon('calendar',18) }}<span>{{ day|replace('-','.') if day else '날짜 선택' }}</span>
+        <input name="day" type="date" aria-label="날짜 선택" value="{{ day or '' }}">
+      </label>
+    </form>
+    <nav class="main-nav" aria-label="내 메뉴">
+      {% if g.user and g.user.role=='ADMIN' %}
+        <a href="/admin">{{ icon('grid') }} 관리자</a>
+      {% else %}
+        <a href="/mine" {% if request.endpoint=='mine' %}aria-current="page"{% endif %}>{{ icon('ticket',21) }} 내 예매<span>·대기</span></a>
+      {% endif %}
+      {% if g.user %}
+        <form action="/logout" method="post">{{ csrf() }}<button class="account" title="{{ g.user.login_name }} 로그아웃"><span>{{ g.user.login_name }}</span>{{ icon('logout',17) }}<span class="sr-only">로그아웃</span></button></form>
+      {% else %}<a class="signin" href="/login">{{ icon('user',17) }} 로그인</a>{% endif %}
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% for category,message in get_flashed_messages(with_categories=true) %}<div role="status" class="notice {{ category }}">{{ icon("info" if category=="conflict" else "check") }}
+    {% if category=="created" %}<span>회차 {{ message }}번을 개설했습니다. <a id="new-show" style="text-decoration:underline" href="{{ url_for('show',pid=message|int) }}" target="_blank" rel="noopener">예매 화면 열기</a></span>
+    {% else %}{{ message }}{% endif %}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer><div class="wrap foot">{{ brand() }}<small>포스터 전용</small><span>시연용 서비스로 실제 티켓은 발급되지 않습니다.</span>
+  {% if config.SCHOOL_DB %}<small>학교 DB</small>{% endif %}
+</div></footer>
+{% if g.assignments %}
+{% include "assignment.html" %}
+{% endif %}
+</body></html>

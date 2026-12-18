@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="sr-only">영화와 공연 찾기</h1>
+{% if featured %}
+<section class="spotlight" aria-label="추천 작품" aria-roledescription="슬라이드">
+  <div aria-live="polite" class="slides">
+  {% for item,theme in featured %}
+    <article class="feature {{ theme }}" {% if not loop.first %}hidden{% endif %}>
+      <img class="visual" src="{{poster(item.genre,item.title)}}" alt="" fetchpriority="{{ 'high' if loop.first else 'low' }}" referrerpolicy="no-referrer">
+      <div class="feature-text">
+        <div class="eyebrow">{{ icon('spark',18) }} {% if theme in ("doom","sand") %}12.16 개봉 · 영화{% else %}SeatRelay PICK{% endif %}</div>
+        <h2>{% if theme=='doom' %}어벤져스:<br>둠스데이{% elif theme=='orbit' %}한스 짐머<br>영화음악 콘서트{% elif theme=='winter' %}호두까기 인형<br>파도 위의 클라라{% else %}{{ item.title }}{% endif %}</h2>
+        <div class="feature-meta">{{ item.genre }}<span></span>{{ stamp(item.starts_at) }}{% if item.show_count>1 %} 외 {{item.show_count-1}}회{% endif %}</div>
+        <a class="action light" href="{{ url_for('show',pid=item.performance_id) }}">회차·좌석 보기 {{ icon('forward',18) }}</a>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+  {% if featured|length>1 %}
+  <div class="arrows">
+    <button aria-label="이전 추천 작품">{{ icon('left',19) }}</button>
+    <span><b id="slide-number">01</b><i></i><span id="slide-total">{{ '%02d'|format(featured|length) }}</span></span>
+    <button aria-label="다음 추천 작품">{{ icon('right',19) }}</button>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+<nav class="categories" aria-label="장르 선택">
+{% for name,symbol in [('', 'grid'),('뮤지컬','masks'),('영화','film'),('콘서트','mic'),('클래식','music'),('연극','curtain'),('무용','dance')] %}
+  <a href="{{ url_for('index',kind=name,q=keyword,day=day) if keyword or day else url_for('index',kind=name) }}" {% if name==kind %}aria-current="page"{% endif %}>{{ icon(symbol,20) }} {{ name or '전체' }}</a>
+{% endfor %}
+</nav>
+{% if keyword or day %}
+<div class="criteria"><strong>{{ ('“'~keyword~'”') if keyword else '' }} {{ day|replace('-','.') }} 검색 결과</strong>
+  <a href="{{ url_for('index',kind=kind) }}">검색 초기화 {{ icon('close',15) }}</a>
+</div>
+{% endif %}
+{% for name,works in sections.items() %}
+<section class="shelf">
+  <div class="shelf-title">
+    <h2>{{ "개봉 예정" if soon else name }}{% if kind %}<small>{{ works[0].total }}편</small>{% endif %}</h2>
+    {% if not kind %}
+      <a href="{{ url_for('index',kind=("영화" if name=="개봉 예정" else name),soon=(1 if name=="개봉 예정" else none),q=keyword,day=day) }}">전체보기 {{ icon('right',15) }}</a>
+      <div class="controls" hidden>
+        <button class="prev" aria-label="{{ name }} 이전">{{ icon('left',17) }}</button>
+        <button class="next" aria-label="{{ name }} 다음">{{ icon('right',17) }}</button>
+      </div>
+    {% else %}
+      <a href="{{ url_for('index',q=keyword,day=day,kind=("영화" if soon else none)) }}">{{ "영화 전체" if soon else "전체 장르" }} {{ icon('right',16) }}</a>
+    {% endif %}
+  </div>
+  <div class="{{ 'grid' if kind else 'strip' }}">
+    {% for item in works %}
+    <a class="work" href="{{ url_for('show',pid=item.performance_id) }}" aria-label="{{ item.title }} 회차와 좌석 보기">
+      {{ artwork(item.genre,item.title) }}
+      {% set f=films.get(item.title) if item.genre=="영화" else none %}
+      {% if f and f.release>today %}<span class="premiere">{{ f.release.strftime('%m.%d') }} 개봉 예정</span>{% elif f and (today-f.release).days < 7 %}<span class="premiere now">이번 주 개봉</span>{% endif %}
+      <h3>{{ item.title }}</h3>
+      <div class="work-meta"><time datetime="{{ item.starts_at.isoformat() }}">{{ stamp(item.starts_at) }}</time><span>{{ item.show_count }}개 회차</span></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% else %}<section class="empty">{{ icon('search',36) }}<h2>{% if kind or keyword or day %}조건에 맞는 회차가 없어요.{% else %}예매 가능한 회차가 없어요.{% endif %}</h2>{% if kind or keyword or day %}<a class="action quiet" href="/">전체 작품 보기</a>{% elif g.user and g.user.role=='ADMIN' %}<a class="action quiet" href="/admin#renew">시연 회차 추가</a>{% else %}<p>관리자가 새 회차를 등록하면 여기에 표시돼요.</p>{% endif %}</section>{% endfor %}
+{% if kind and pages>1 %}
+{% macro link(n) %}{{ url_for('index',kind=kind,q=keyword,day=day,page=n,soon=(1 if soon else none)) }}{% endmacro %}
+<nav class="pager" aria-label="작품 페이지">
+{% if page>1 %}<a href="{{ link(page-1) }}" rel="prev">이전</a>{% endif %}
+{% for n in page_numbers %}<a href="{{ link(n) }}" {% if page==n %}aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}
+{% if page<pages %}<a href="{{ link(page+1) }}" rel="next">다음</a>{% endif %}
+</nav>
+{% endif %}
+<script src="{{ url_for('static',filename='catalog.js',v='artonly2') }}" defer></script>
+{% endblock %}

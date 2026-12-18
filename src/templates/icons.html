@@ -1,0 +1,12 @@
+{% macro icon(name, size=20) -%}
+<svg class="icon" aria-hidden="true" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <use href="{{ url_for('static',filename='icons.svg') }}#{{ name }}"></use>
+</svg>
+{%- endmacro %}
+
+{% macro artwork(genre,title,small=false) %}
+{% set image=poster(genre,title) %}
+{% if image %}<div data-work="{{ title }}" class="artwork{% if small %} mini{% endif %}">
+  <img src="{{ image }}" alt="{{ title }} 포스터" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+</div>{% endif %}
+{% endmacro %}

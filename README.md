@@ -1,2 +1,133 @@
-# SeatRelay-DB
-공연 좌석 예매 및 좌석별 취소표 자동 배정 시스템 | PostgreSQL 16, Python, Flask
+# SeatRelay
+
+공연 회차에서 원하는 좌석을 예매하거나, 이미 예매된 좌석의 취소표를 기다리는 웹 앱입니다.  
+예매를 취소하면 자동 배정에 미리 동의한 첫 대기자에게 좌석이 넘어갑니다. 기존 예매 취소와 재배정은 한 트랜잭션으로 처리합니다.  
+관리자는 작품과 회차를 개설하고 장르별 예매율과 좌석별 대기 현황을 확인할 수 있습니다.
+
+[최종 보고서](docs/SeatRelay_report.pdf) · [LaTeX 원본](docs/SeatRelay_report.tex) · [사용자 시나리오](docs/SeatRelay_user-scenario.md) · [ERD](docs/SeatRelay_erd.pdf) · [명세서](docs/SeatRelay_spec.xlsx) · [발표자료](slides/SeatRelay_slides.pdf)
+
+<a id="demo-video"></a>
+
+## 시연 동영상
+
+시연 동영상 링크 등록 예정
+
+## 실행 환경
+
+- PostgreSQL 16과 `psql`, Python 3.12, Flask 3.1.3, Psycopg 3.3.9, tzdata
+- HTML, CSS, JavaScript, Jinja를 사용합니다. 시간과 날짜는 한국 표준시로 처리합니다.
+- 기본 실행 주소는 [http://127.0.0.1:5056](http://127.0.0.1:5056)입니다.
+
+## 빈 데이터베이스에서 실행하기
+
+저장소의 루트 폴더에서 실행합니다. 같은 이름의 DB가 있다면 새 DB 이름으로 바꾸고 `.env`의 `PGDATABASE`에도 같은 이름을 넣으세요. 초기화 명령은 빈 DB에 한 번만 실행합니다. 로컬 PostgreSQL의 기본 관리 역할 `postgres`와 포트 5432를 사용합니다.
+
+### 1. 스키마 생성과 초기 데이터 입력
+
+```sh
+createdb -h 127.0.0.1 -p 5432 -U postgres seatrelay
+psql -X -h 127.0.0.1 -p 5432 -U postgres -d seatrelay -v ON_ERROR_STOP=1 --single-transaction -f sql/schema.sql -f sql/seed.sql -f sql/catalog.sql
+```
+
+`schema.sql`이 테이블 6개와 인덱스를 정의합니다. `seed.sql`은 가상 계정 5개와 예시 공연 1회, 32석을 만듭니다. `catalog.sql`은 홈 화면에 표시할 포스터 작품과 시연용 회차를 추가합니다. 실제 예매처와 연결되지 않습니다.
+
+### 2. 접속 정보 설정과 프로그램 실행
+
+Python 3.12가 설치돼 있어야 합니다. 처음에만 `.env.example`을 복사합니다. 접속 정보가 기본값과 다르면 `.env`에서 바꾸세요. `PGPASSWORD`를 비워 두면 터미널에서 실행할 때 비밀번호를 입력받습니다. 환경변수가 파일보다 우선합니다. `SECRET_KEY`가 비어 있으면 실행마다 새 세션 키를 생성합니다.
+
+**Windows PowerShell**
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r src/requirements.txt
+.\.venv\Scripts\python.exe src/run.py
+```
+
+**Linux 또는 macOS**
+
+```bash
+test -f .env || cp .env.example .env
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r src/requirements.txt
+.venv/bin/python src/run.py
+```
+
+실행 후 브라우저에서 [SeatRelay](http://127.0.0.1:5056/)를 엽니다. 종료할 때는 터미널에서 Ctrl+C를 누릅니다.
+
+<details>
+<summary>Windows 전용 간편 실행과 학교 서버 접속</summary>
+
+- `start.cmd`는 Python 3.12 또는 uv와 인터넷 연결이 있는 Windows x64 PC에서 별도 로컬 PostgreSQL을 준비합니다. 데이터는 기본적으로 `%LOCALAPPDATA%\SeatRelay`에 남습니다. 이 방식에서는 위 수동 설정을 생략합니다. 앱 종료 후 `verify.cmd`를 실행하면 자체 DB의 임시 스키마로 테스트하고 `verification-local.txt`를 저장합니다.
+- `school.cmd`는 학교 계정과 서버 주소를 입력받습니다. SSH 터널 방식을 권장합니다. 학교 DB의 `seatrelay` 스키마에 연결하며 PC의 [5058 포트](http://127.0.0.1:5058/)에서 확인합니다. 서버 안에서 직접 실행할 때는 `python src/school.py --on-server --web-port 60508`을 사용합니다. 학교 DB에는 위의 로컬 DB 생성 명령을 실행하지 않습니다.
+- DB 비밀번호와 세션 키는 저장소에 올리지 않습니다. `.env`는 버전 관리 대상에서 제외됩니다.
+
+</details>
+
+## 네 가지 시연과 검증
+
+웹 시연용 계정은 관리자 `admin`과 관객 `guest_a`, `guest_b`, `guest_c`, `guest_d`입니다. 이 가상 계정의 웹 로그인 암호는 모두 `SeatRelay-demo!`입니다. DB 계정과는 별개입니다. 계정별로 브라우저 프로필을 분리하거나 로그아웃 후 계정을 바꿉니다.
+
+아래 명령은 수동 설치한 DB에서 실행합니다. 테스트에는 스키마 생성 권한이 필요합니다. 실행할 때마다 `sr_test_`로 시작하는 임시 스키마를 만들고 종료 시 정리합니다. 운영 테이블과 분리해 제약 위반 및 연결 중단을 재현합니다.
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe src/run.py --demo normal
+.\.venv\Scripts\python.exe src/run.py --demo concurrent
+.\.venv\Scripts\python.exe src/run.py --demo invalid
+.\.venv\Scripts\python.exe src/run.py --demo rollback
+.\.venv\Scripts\python.exe src/run.py --verify
+```
+
+**Linux 또는 macOS**
+
+```bash
+.venv/bin/python src/run.py --demo normal
+.venv/bin/python src/run.py --demo concurrent
+.venv/bin/python src/run.py --demo invalid
+.venv/bin/python src/run.py --demo rollback
+.venv/bin/python src/run.py --verify
+```
+
+| 상황 | 재현 절차 | 확인할 결과 |
+|---|---|---|
+| 정상 실행 및 검증 | 관리자가 기존 작품에 미래 회차와 A-01, A-02를 등록합니다. A가 A-01을 예매하고 B와 C가 차례로 대기한 뒤 A가 취소합니다. | B에게 자동 배정 알림이 표시되고 C가 1번이 됩니다. 두 좌석 중 확정 1석, 대기 1명, 예매율 50%입니다. TEST-01, 03에서 좌석과 내역을 조회합니다. |
+| 동시 트랜잭션 | `concurrent`가 독립된 DB 연결 2개를 동시에 출발시켜 동일 좌석을 예매합니다. 별도 사례에서 한 예매의 취소도 동시 요청합니다. | TEST-02는 성공 1건, 거절 1건과 유효 예매 1건을 확인합니다. TEST-30은 자동 배정이 한 번만 발생하는지 검사합니다. |
+| 잘못된 입력 | `invalid`가 빈 좌석 목록, 중복 코드, 형식 오류를 제출하고 기존 대기를 빈 좌석 등으로 변경합니다. | TEST-13에서 잘못 등록된 공연은 0건입니다. TEST-08에서 세 요청을 거절한 후에도 기존 대기 1번이 유지됩니다. |
+| 실행 중 중단과 롤백 | `rollback`이 취소와 대기 상태 변경 후 커밋 전에 DB 연결을 닫습니다. 별도 사례에서 새 예매 삽입 시 CHECK 위반을 유도합니다. | TEST-12와 TEST-04에서 독립 연결로 A의 원래 예매, B 1번, C 2번을 확인합니다. |
+
+전체 테스트는 `--verify`로 실행합니다. [검증 절차](docs/verification.md), [기존 30건의 실행 기록과 EXPLAIN](docs/verification.txt), [학교 스키마 점검 SQL](docs/check.sql)을 참고하세요. 아래 SQL은 수동 설치 DB에서 실행하며 같은 좌석을 중복 예매한 행이 없으면 0행을 반환합니다.
+
+```sql
+SELECT performance_id, seat_code, COUNT(*) AS active_count
+FROM booking
+WHERE cancelled_at IS NULL
+GROUP BY performance_id, seat_code
+HAVING COUNT(*) > 1;
+```
+
+## 설계와 소스
+
+`seat`의 기본 키는 회차와 좌석 코드의 조합입니다. [업무 함수](src/service.py)는 쓰기 전 회차 행을 잠근 뒤 예매와 대기를 다시 검사합니다. [질의 29개](src/queries.json) 중 QRY-13은 해당 좌석의 대기자 중 `wait_id`가 가장 작은 한 명을 선택합니다. 순번은 QRY-15에서 조회할 때 계산합니다.
+
+| 경로 | 내용 |
+|---|---|
+| [src](src/) | 웹 요청 처리, 업무 함수, SQL, 화면 템플릿, 정적 파일, 실행기와 테스트 |
+| [sql](sql/) | 스키마, 가상 데이터, 시연 목록, 이전 버전 이관 SQL |
+| [docs](docs/) | 요구사항과 테스트 명세, ERD, 보고서 원본과 첨부 그림, 실행 기록 |
+| [slides](slides/) | 발표용 PDF 12장 |
+
+### 보고서 다시 만들기
+
+XeLaTeX와 한글 ko.TeX, Noto CJK 또는 은글꼴이 설치된 환경에서 아래 명령을 실행합니다. Overleaf에서는 `docs` 안의 파일들을 같은 폴더에 올리고 `SeatRelay_report.tex`를 주 문서로 지정한 다음 XeLaTeX를 선택합니다.
+
+```sh
+cd docs
+xelatex -no-shell-escape -halt-on-error SeatRelay_report.tex
+xelatex -no-shell-escape -halt-on-error SeatRelay_report.tex
+```
+
+### 자료 출처
+
+작품 목록은 [영화 상영 정보](https://matine.day/movies/)와 [공연 목록](https://festival.ttpk.co.kr/performances/month/2026-12)을 참고했습니다. 공개본은 영화진흥위원회 KOBIS와 공연예술통합전산망 KOPIS의 포스터 URL을 사용하므로 이미지 표시에 인터넷 연결이 필요합니다. [이미지 출처](src/posters.json)와 [화면 표시 기준](docs/films.md)을 함께 제공합니다.

@@ -1,0 +1,183 @@
+SeatRelay v4    /    2026-12-17    /    Linux, Python 3.12, PostgreSQL 16.2
+
+[1] verify.py
+waiting for server to start.... done
+server started
+test_01_setup_search_reserve (__main__.Verification.test_01_setup_search_reserve) ... ok
+test_02_two_connections_one_seat (__main__.Verification.test_02_two_connections_one_seat) ... ok
+test_03_fifo_assignment (__main__.Verification.test_03_fifo_assignment) ... ok
+test_04_database_failure_rolls_back (__main__.Verification.test_04_database_failure_rolls_back) ... ok
+test_05_move_and_withdraw (__main__.Verification.test_05_move_and_withdraw) ... ok
+test_06_race_booking_and_wait_by_same_user (__main__.Verification.test_06_race_booking_and_wait_by_same_user) ... ok
+test_07_empty_queue_reopens (__main__.Verification.test_07_empty_queue_reopens) ... ok
+test_08_failed_move_preserves_position (__main__.Verification.test_08_failed_move_preserves_position) ... ok
+test_09_ownership_constraints (__main__.Verification.test_09_ownership_constraints) ... ok
+test_10_http_roles_and_account_flows (__main__.Verification.test_10_http_roles_and_account_flows) ... ok
+test_11_fifo_index_plans (__main__.Verification.test_11_fifo_index_plans) ... ok
+test_12_interrupted_connection (__main__.Verification.test_12_interrupted_connection) ... ok
+test_13_duplicate_and_bad_admin_input (__main__.Verification.test_13_duplicate_and_bad_admin_input) ... ok
+test_14_pages_and_genres (__main__.Verification.test_14_pages_and_genres) ... ok
+test_15_report_counts_and_rate (__main__.Verification.test_15_report_counts_and_rate) ... ok
+test_16_catalog_and_migration (__main__.Verification.test_16_catalog_and_migration) ... ok
+test_17_assignment_once_per_owner (__main__.Verification.test_17_assignment_once_per_owner) ... ok
+test_18_unread_and_stale_assignments (__main__.Verification.test_18_unread_and_stale_assignments) ... ok
+test_19_popup_login_and_read_receipt (__main__.Verification.test_19_popup_login_and_read_receipt) ... ok
+test_20_notification_upgrade (__main__.Verification.test_20_notification_upgrade) ... ok
+test_21_live_seat_status (__main__.Verification.test_21_live_seat_status) ... ok
+test_22_expired_waits (__main__.Verification.test_22_expired_waits) ... ok
+test_23_catalog_duplicates (__main__.Verification.test_23_catalog_duplicates) ... ok
+test_24_conflict_requires_consent (__main__.Verification.test_24_conflict_requires_consent) ... ok
+test_25_live_assignment_check (__main__.Verification.test_25_live_assignment_check) ... ok
+test_26_catalog_renewal (__main__.Verification.test_26_catalog_renewal) ... ok
+test_27_assignment_history_stats (__main__.Verification.test_27_assignment_history_stats) ... ok
+test_28_move_targets (__main__.Verification.test_28_move_targets) ... ok
+test_29_registration_race (__main__.Verification.test_29_registration_race) ... ok
+test_30_simultaneous_cancel (__main__.Verification.test_30_simultaneous_cancel) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 2.606s
+
+OK
+TEST-02  요청 2건 / 성공 1건 / 거절 1건 / A-01 유효 예매 1건
+TEST-03  A 취소 / B 자동 배정 / C 대기 1번 / 확정 1건 / 대기 1건
+TEST-04  CHECK 위반 후 롤백 / A 예매 유지 / B 1번 / C 2번
+TEST-06  동일 사용자의 예매와 대기 동시 요청 / 성공 1건 / 유효 예매 1건 / 대기 0건
+
+PostgreSQL 160002 / rows 12001 / QRY-13
+[Before]
+Limit  (cost=0.29..0.59 rows=1 width=16) (actual time=1.122..1.123 rows=1 loops=1)
+  Buffers: shared hit=135
+  ->  Index Scan using wait_entry_pkey on wait_entry  (cost=0.29..514.31 rows=1668 width=16) (actual time=1.121..1.121 rows=1 loops=1)
+        Filter: ((performance_id = '1'::smallint) AND (seat_code = 'A-01'::text) AND (state = 'WAITING'::text))
+        Rows Removed by Filter: 12000
+        Buffers: shared hit=135
+Planning:
+  Buffers: shared hit=35
+Planning Time: 0.086 ms
+Execution Time: 1.129 ms
+[After]
+Limit  (cost=0.28..0.44 rows=1 width=16) (actual time=0.007..0.007 rows=1 loops=1)
+  Buffers: shared hit=1 read=2
+  ->  Index Scan using ix_wait_fifo on wait_entry  (cost=0.28..264.51 rows=1668 width=16) (actual time=0.007..0.007 rows=1 loops=1)
+        Index Cond: ((performance_id = '1'::smallint) AND (seat_code = 'A-01'::text))
+        Buffers: shared hit=1 read=2
+Planning:
+  Buffers: shared hit=23 read=1
+Planning Time: 0.086 ms
+Execution Time: 0.012 ms
+TEST-12  커밋 전 연결 종료 / 독립 연결에서 A 예매, B 1번, C 2번 확인
+TEST-29  관리자 요청 2건 / 작품 1개 / 회차 1개
+TEST-30  중복 취소 요청 2건 / 자동 배정 1건 / C 대기 1번
+waiting for server to shut down.... done
+server stopped
+
+[2] Chromium / Flask / isolated PostgreSQL
+waiting for server to start.... done
+server started
+테이블 6개와 시연 데이터 생성 완료
+계정 5개 · 작품 49개 · 회차 145개 · 좌석 6944개 · 예매 이력 0건 · 대기 이력 0건
+기존 테이블 유지
+계정 5개 · 작품 49개 · 회차 145개 · 좌석 6944개 · 예매 이력 0건 · 대기 이력 0건
+owner, waiting, conflict, admin PASS
+live assignment / reassigned popup / receipt PASS
+mobile layouts PASS []
+waiting for server to shut down.... done
+server stopped
+
+[3] check.sql / read-only transaction / isolated PostgreSQL
+waiting for server to start.... done
+server started
+테이블 6개와 시연 데이터 생성 완료
+계정 5개 · 작품 49개 · 회차 145개 · 좌석 6944개 · 예매 이력 0건 · 대기 이력 0건
+A-01 guest_a guest_b → guest_c None all 3 invariant checks: 0 violations
+A-01 guest_b guest_c False all 3 invariant checks: 0 violations
+A-01 guest_b guest_c True all 3 invariant checks: 0 violations
+waiting for server to shut down.... done
+server stopped
+
+[4] Final regression / PostgreSQL 16.2
+waiting for server to start.... done
+server started
+test_01_setup_search_reserve (__main__.Verification.test_01_setup_search_reserve) ... ok
+test_02_two_connections_one_seat (__main__.Verification.test_02_two_connections_one_seat) ... TEST-02  요청 2건 / 성공 1건 / 거절 1건 / A-01 유효 예매 1건
+ok
+test_03_fifo_assignment (__main__.Verification.test_03_fifo_assignment) ... TEST-03  A 취소 / B 자동 배정 / C 대기 1번 / 확정 1건 / 대기 1건
+ok
+test_04_database_failure_rolls_back (__main__.Verification.test_04_database_failure_rolls_back) ... TEST-04  CHECK 위반 후 롤백 / A 예매 유지 / B 1번 / C 2번
+ok
+test_05_move_and_withdraw (__main__.Verification.test_05_move_and_withdraw) ... ok
+test_06_race_booking_and_wait_by_same_user (__main__.Verification.test_06_race_booking_and_wait_by_same_user) ... TEST-06  동일 사용자의 예매와 대기 동시 요청 / 성공 1건 / 유효 예매 0건 / 대기 1건
+ok
+test_07_empty_queue_reopens (__main__.Verification.test_07_empty_queue_reopens) ... ok
+test_08_failed_move_preserves_position (__main__.Verification.test_08_failed_move_preserves_position) ... ok
+test_09_ownership_constraints (__main__.Verification.test_09_ownership_constraints) ... ok
+test_10_http_roles_and_account_flows (__main__.Verification.test_10_http_roles_and_account_flows) ... ok
+test_11_fifo_index_plans (__main__.Verification.test_11_fifo_index_plans) ... 
+PostgreSQL 160002 / rows 12001 / QRY-13
+[Before]
+Limit  (cost=0.29..0.59 rows=1 width=16) (actual time=1.142..1.142 rows=1 loops=1)
+  Buffers: shared hit=135
+  ->  Index Scan using wait_entry_pkey on wait_entry  (cost=0.29..514.31 rows=1668 width=16) (actual time=1.141..1.141 rows=1 loops=1)
+        Filter: ((performance_id = '1'::smallint) AND (seat_code = 'A-01'::text) AND (state = 'WAITING'::text))
+        Rows Removed by Filter: 12000
+        Buffers: shared hit=135
+Planning:
+  Buffers: shared hit=35
+Planning Time: 0.088 ms
+Execution Time: 1.149 ms
+[After]
+Limit  (cost=0.28..0.44 rows=1 width=16) (actual time=0.007..0.007 rows=1 loops=1)
+  Buffers: shared hit=1 read=2
+  ->  Index Scan using ix_wait_fifo on wait_entry  (cost=0.28..264.51 rows=1668 width=16) (actual time=0.006..0.006 rows=1 loops=1)
+        Index Cond: ((performance_id = '1'::smallint) AND (seat_code = 'A-01'::text))
+        Buffers: shared hit=1 read=2
+Planning:
+  Buffers: shared hit=22 read=1
+Planning Time: 0.087 ms
+Execution Time: 0.012 ms
+ok
+test_12_interrupted_connection (__main__.Verification.test_12_interrupted_connection) ... TEST-12  커밋 전 연결 종료 / 독립 연결에서 A 예매, B 1번, C 2번 확인
+ok
+test_13_duplicate_and_bad_admin_input (__main__.Verification.test_13_duplicate_and_bad_admin_input) ... ok
+test_14_pages_and_genres (__main__.Verification.test_14_pages_and_genres) ... ok
+test_15_report_counts_and_rate (__main__.Verification.test_15_report_counts_and_rate) ... ok
+test_16_catalog_and_migration (__main__.Verification.test_16_catalog_and_migration) ... ok
+test_17_assignment_once_per_owner (__main__.Verification.test_17_assignment_once_per_owner) ... ok
+test_18_unread_and_stale_assignments (__main__.Verification.test_18_unread_and_stale_assignments) ... ok
+test_19_popup_login_and_read_receipt (__main__.Verification.test_19_popup_login_and_read_receipt) ... ok
+test_20_notification_upgrade (__main__.Verification.test_20_notification_upgrade) ... ok
+test_21_live_seat_status (__main__.Verification.test_21_live_seat_status) ... ok
+test_22_expired_waits (__main__.Verification.test_22_expired_waits) ... ok
+test_23_catalog_duplicates (__main__.Verification.test_23_catalog_duplicates) ... ok
+test_24_conflict_requires_consent (__main__.Verification.test_24_conflict_requires_consent) ... ok
+test_25_live_assignment_check (__main__.Verification.test_25_live_assignment_check) ... ok
+test_26_catalog_renewal (__main__.Verification.test_26_catalog_renewal) ... ok
+test_27_assignment_history_stats (__main__.Verification.test_27_assignment_history_stats) ... ok
+test_28_move_targets (__main__.Verification.test_28_move_targets) ... ok
+test_29_registration_race (__main__.Verification.test_29_registration_race) ... TEST-29  관리자 요청 2건 / 작품 1개 / 회차 1개
+ok
+test_30_simultaneous_cancel (__main__.Verification.test_30_simultaneous_cancel) ... TEST-30  중복 취소 요청 2건 / 자동 배정 1건 / C 대기 1번
+ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 2.553s
+
+OK
+waiting for server to shut down.... done
+server stopped
+
+[5] Browser / new performance, login, cancellation, assignment and read-only checks
+waiting for server to start.... done
+server started
+테이블 6개와 시연 데이터 생성 완료
+계정 5개 · 작품 49개 · 회차 145개 · 좌석 6944개 · 예매 이력 0건 · 대기 이력 0건
+기존 테이블 유지
+계정 5개 · 작품 49개 · 회차 145개 · 좌석 6944개 · 예매 이력 0건 · 대기 이력 0건
+No-poster show / admin link / mobile booking PASS
+New 3-seat performance / title and date search / guest login / A-01 confirmed PASS
+B assigned once, C first PASS 뮤지컬
+두 도시 이야기	2026.12.18 19:15	3	1	2	1	
+33.3%
+check.sql: 0 / 0 / 0 violations PASS
+waiting for server to shut down.... done
+server stopped

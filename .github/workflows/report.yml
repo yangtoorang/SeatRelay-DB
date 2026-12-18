@@ -1,5 +1,10 @@
 name: XeLaTeX report
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/SeatRelay_report.tex'
 permissions:
   contents: read
 jobs:

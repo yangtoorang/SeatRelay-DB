@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}내 예매·대기{% endblock %}
+{% block content %}
+<div class="personal">
+<div class="page-title"><div><span class="overline">MY TICKETS</span><h1>내 예매·대기</h1></div>
+  <a href="/" class="back">공연 찾기 {{ icon('right',16) }}</a>
+</div>
+<nav class="jump" aria-label="내역 바로가기">
+  <a href="#bookings">예매 확정 <b>{{ bookings|length }}</b></a>
+  <a href="#waiting">취소표 대기 <b>{{ waits|length }}</b></a>
+  <a href="#history">지난 내역 <b>{{ past|length + old_waits|length }}</b></a>
+</nav>
+<section class="pocket" id="bookings">
+<h2>예매 내역</h2>
+{% for b in bookings %}
+<article class="ticket">
+  {{ artwork(b.genre,b.title,true) }}
+  <div class="ticket-info">
+    <div class="badges"><span class="status">{{ icon('check',14) }} 예매 확정</span>
+    {% if b.source=='WAITLIST' %}<span class="tag">취소표 자동 배정</span>{% endif %}</div>
+    <a href="{{ url_for('show',pid=b.performance_id) }}"><h3>{{ b.title }}</h3></a>
+    <time>{{ showtime(b.starts_at) }}</time>
+    <small>{{ b.genre }} · 예매 번호 {{ b.booking_id }}</small>
+  </div>
+  <div class="stub"><span>좌석</span><b>{{ b.seat_code }}</b>
+    <form method="post" action="{{ url_for('cancel',pid=b.performance_id,bid=b.booking_id) }}"
+      data-confirm="{{ b.seat_code }} 예매를 취소할까요?" data-detail="취소하면 대기 중인 다음 관객에게 좌석이 넘어갈 수 있어요.">
+      {{ csrf() }}<button class="secondary">예매 취소</button>
+    </form>
+  </div>
+</article>
+{% else %}<div class="empty small">다가오는 공연의 예매 내역이 없어요. <a href="/">공연 둘러보기</a></div>{% endfor %}
+</section>
+<section class="pocket" id="waiting">
+<h2>대기 내역</h2>
+{% for w in waits %}
+<article class="ticket wait">
+  {{ artwork(w.genre,w.title,true) }}
+  <div class="ticket-info">
+    <div class="badges"><span class="tag">{{ icon('clock',14) }} 대기 중</span><strong>현재 {{ w.pos }}번</strong></div>
+    <a href="{{url_for('show', pid=w.performance_id)}}"><h3>{{ w.title }}</h3></a>
+    <time>{{ showtime(w.starts_at) }}</time>
+    <small>내 차례에 취소표가 나오면 자동으로 예매돼요.</small>
+  </div>
+  <div class="stub"><span>대기 좌석</span><b>{{ w.seat_code }}</b>
+    <form method="post" action="{{ url_for('update_queue',pid=w.performance_id,wid=w.wait_id,action='cancel') }}"
+      data-confirm="{{ w.seat_code }} 대기를 철회할까요?" data-detail="철회하면 현재 대기 순번을 잃게 돼요.">
+      {{ csrf() }}<button class="secondary">대기 철회</button>
+    </form>
+  </div>
+  {% if targets.get(w.performance_id) %}
+  <form class="swap" method="post" action="{{ url_for('update_queue',pid=w.performance_id,wid=w.wait_id,action='move') }}"
+    data-confirm="대기 좌석을 변경할까요?" data-detail="현재 순번은 사라지고 새 좌석의 대기열 맨 뒤로 이동해요.">
+    {{ csrf() }}<label>다른 좌석으로 대기 변경
+    <select name="target" aria-label="변경할 좌석">{% for code in targets[w.performance_id] %}<option>{{ code }}</option>{% endfor %}</select></label>
+    <button class="quiet">대기 변경</button>
+  </form>
+  {% endif %}
+</article>
+{% else %}<div class="empty small">현재 기다리는 좌석이 없어요.</div>{% endfor %}
+</section>
+<section class="pocket" id="history">
+<h2>지난 내역</h2>
+{% for item in past + old_waits %}
+<div class="history">
+  <div><strong>{{ item.title }}</strong><small>{{ showtime(item.starts_at) }} · {{ item.seat_code }}</small></div>
+  <span>{% if item.state is defined %}{{ {'ASSIGNED':'배정 완료','CANCELLED':'철회 완료','WAITING':'대기 종료'}[item.state] }}{% else %}{{ '취소 완료' if item.cancelled_at else '공연 종료' }}{% endif %}</span>
+</div>
+{% else %}<div class="empty small">지난 내역이 없어요.</div>{% endfor %}
+</section>
+</div>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="detail">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2><p id="detail"></p>
+    <div class="answers"><button class="quiet" value="no" autofocus>돌아가기</button><button id="confirm-button" value="yes"></button></div>
+  </form>
+</dialog>
+{% endblock %}
