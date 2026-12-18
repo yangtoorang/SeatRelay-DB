@@ -1,0 +1,26 @@
+name: Verify public report export
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-verified-report.yml']
+permissions:
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Download the public XeLaTeX report from the verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: SeatRelay-report
+          run-id: 50297244986
+          github-token: ${{ github.token }}
+          path: report
+      - name: Return only the exact approved public PDF for GitHub file upload
+        working-directory: report
+        run: |
+          echo 'dc86692f9f8dc1806722e930c88d89e7aed83ac79b51d9a9cb0c16b3ff4264e7  SeatRelay_report.pdf' | sha256sum --check -
+          echo "::group::Public SeatRelay_report.pdf (base64)"
+          base64 -w 4096 SeatRelay_report.pdf
+          echo "::endgroup::"
