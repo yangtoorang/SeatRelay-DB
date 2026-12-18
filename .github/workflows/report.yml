@@ -1,0 +1,28 @@
+name: XeLaTeX report
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install XeLaTeX and Korean fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends texlive-xetex texlive-lang-korean texlive-latex-extra fonts-noto-cjk
+      - name: Compile report twice
+        working-directory: docs
+        run: |
+          xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error SeatRelay_report.tex
+          xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error SeatRelay_report.tex
+          grep -E "Overfull|Missing character|Output written" SeatRelay_report.log || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SeatRelay-report
+          path: docs/SeatRelay_report.pdf
+          if-no-files-found: error
+          retention-days: 3
