@@ -6,6 +6,10 @@
 
 [최종 보고서](docs/SeatRelay_report.pdf) · [LaTeX 원본](docs/SeatRelay_report.tex) · [사용자 시나리오](docs/SeatRelay_user-scenario.md) · [ERD](docs/SeatRelay_erd.pdf) · [명세서](docs/SeatRelay_spec.xlsx) · [발표자료](slides/SeatRelay_slides.pdf)
 
+## 발표 영상
+
+**[SeatRelay 발표 영상 보기 · 4분 26초](https://youtu.be/QGyRuoaKDhE)**
+
 <a id="demo-video"></a>
 
 ## 시연 동영상
