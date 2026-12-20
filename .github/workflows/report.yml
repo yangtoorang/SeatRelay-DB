@@ -30,6 +30,9 @@ jobs:
           pdfinfo SeatRelay_report.pdf | grep -E 'Pages:|Page size:|File size:'
           pdftotext -layout SeatRelay_report.pdf - | python3 -c 'import sys; pages=sys.stdin.read().split(chr(12)); print([(n,len(p.strip()),p.strip()[:42]) for n,p in enumerate(pages,1) if p.strip()])'
           sha256sum SeatRelay_report.pdf
+          echo "::group::SeatRelay public report PDF"
+          base64 -w 4096 SeatRelay_report.pdf
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v4
         with:
           name: SeatRelay-report

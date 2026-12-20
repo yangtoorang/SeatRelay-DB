@@ -276,8 +276,13 @@ FEAT-10 & \srcode{login} (13) & 26, 27 \\
 FEAT-02 & \srcode{show} (14) & 27, 28, 05 \\
 FEAT-01, 08 & \srcode{admin} (15) & 29, 17, 18, 21, 01, 02, 03 \\
 FEAT-11 & \srcode{renew\_catalog} (16) & 21, 22 \\
+FEAT-02 & \srcode{index} (17) & 04 \\
 \bottomrule
 \end{tabularx}}\par
+홈에서 ‘두 도시 이야기’를 검색하면 \srcode{index()}가 QRY-04로 조건에 맞는 작품별 첫 회차를
+조회한다. 포스터가 있는 작품을 추린 뒤 장르별로 페이지를 나눈다.
+회차를 선택하면 \srcode{show()}가 \srcode{browse()}를 호출하고, QRY-05로 좌석마다
+예매 가능 여부와 대기 인원, 로그인한 관객의 순번을 조회한다.
 \subsection{주요 질의}
 먼저 QRY-06이 회차를 잠근다. QRY-12는 본인의 유효 예매가 맞을 때만 취소하고,
 그 행에서 반환한 좌석 코드를 QRY-13에 넘긴다.
@@ -405,8 +410,8 @@ TEST-30 & REQ-06 & 같은 예매 동시 취소 & 자동 배정 한 번 & 배정 
 \srhead{동시 요청의 판정 기준}
 두 번의 실행에서 30건씩 모두 통과했다. TEST-06은 처음에는 예매만, 다시 실행했을 때는
 대기만 성공했다. 한 관객이 한 회차에 예매와 대기를 동시에 보유하지 않는지가 판정 기준이다.
-기준 기록은 \srcode{docs/verification.txt}에 수록했다. 12월 18일 공개 제출본도
-PostgreSQL 16.16에서 30건과 네 시연 명령을 모두 통과했다. \href{https://github.com/yangtoorang/SeatRelay-DB/actions/runs/50296713185}{\textcolor{accent}{실행 결과 보기}}
+첫 실행 기록은 \srcode{docs/verification.txt}에 남겼다. 12월 20일에는
+PostgreSQL 16.16에서 테스트 30건과 시연 명령 4개를 다시 실행해 모두 통과했다. \href{https://github.com/yangtoorang/SeatRelay-DB/actions/runs/50592614977}{\textcolor{accent}{실행 결과 보기}}
 \clearpage
 
 \subsection{웹 시연과 결과 검증}

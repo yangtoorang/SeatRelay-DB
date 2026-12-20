@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/run.py'
+      - 'src/**'
+      - 'sql/**'
+      - '.env.example'
+      - 'README.md'
+      - '.github/workflows/verify.yml'
 permissions:
   contents: read
 jobs:
@@ -33,7 +37,7 @@ jobs:
         run: python -m pip install -r src/requirements.txt
       - name: Initialize empty database
         run: |
-          psql -h 127.0.0.1 -U postgres -d seatrelay -v ON_ERROR_STOP=1 --single-transaction -f sql/schema.sql -f sql/seed.sql -f sql/catalog.sql
+          psql -X -h 127.0.0.1 -U postgres -d seatrelay -v ON_ERROR_STOP=1 --single-transaction -f sql/schema.sql -f sql/seed.sql -f sql/catalog.sql
           psql -h 127.0.0.1 -U postgres -d seatrelay -c 'SELECT version(), (SELECT count(*) FROM app_user) AS users, (SELECT count(*) FROM performance) AS shows, (SELECT count(*) FROM seat) AS seats;'
           cp .env.example .env
       - name: Verify 30 cases
@@ -52,3 +56,22 @@ jobs:
           curl --fail --retry 6 --retry-connrefused --retry-delay 2 -sS http://127.0.0.1:5056/ -o home.html
           grep -q 'SeatRelay' home.html
           grep -Eq 'https://www.ko(bis|pis).or.kr/' home.html
+          # 시연 작품을 검색한 뒤 실제 검색 결과 링크로 좌석도까지 확인한다.
+          python - <<'PY'
+          import re
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+
+          def page(path):
+              with urlopen("http://127.0.0.1:5056" + path, timeout=10) as response:
+                  return response.read().decode("utf-8")
+
+          title = "두 도시 이야기"
+          search = page("/?" + urlencode({"q": title, "kind": "뮤지컬"}))
+          links = re.findall(r'class="work" href="(/shows/\d+)"', search)
+          assert len(links) == 1 and f"<h3>{title}</h3>" in search
+          seats = page(links[0])
+          assert f"<h1>{title}</h1>" in seats
+          assert seats.count('data-code="') == 48 and 'data-code="A-01" data-free="1"' in seats
+          print(f"{title} 검색 결과 1건, 좌석 48석, A-01 예매 가능")
+          PY
