@@ -38,7 +38,9 @@ CREATE TABLE wait_entry (
     state text NOT NULL CHECK (state IN ('WAITING','ASSIGNED','CANCELLED')),
     FOREIGN KEY (performance_id,seat_code) REFERENCES seat
 );
+-- 취소 이력은 남기되, 한 좌석에는 유효한 예매 한 건만 허용한다.
 CREATE UNIQUE INDEX uq_booking_seat ON booking(performance_id,seat_code) WHERE cancelled_at IS NULL;
 CREATE UNIQUE INDEX uq_booking_user ON booking(performance_id,user_id) WHERE cancelled_at IS NULL;
 CREATE UNIQUE INDEX uq_wait_user ON wait_entry(performance_id,user_id) WHERE state='WAITING';
+-- QRY-13은 해당 회차와 좌석에서 대기 중인 사람을 접수 순으로 찾는다.
 CREATE INDEX ix_wait_fifo ON wait_entry(performance_id,seat_code,wait_id) WHERE state='WAITING';

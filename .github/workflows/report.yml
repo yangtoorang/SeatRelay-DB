@@ -20,6 +20,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends texlive-xetex texlive-lang-korean texlive-latex-extra texlive-fonts-recommended lmodern fonts-noto-cjk poppler-utils
+      # 두 번째 컴파일에서 목차의 쪽 번호를 확정한다.
       - name: Compile report twice
         working-directory: docs
         run: |

@@ -1,4 +1,4 @@
-"""Run the web application or isolated checks against a configured PostgreSQL 16 DB."""
+"""SeatRelay 웹 앱을 실행합니다. --verify와 --demo는 PostgreSQL 16의 임시 스키마를 사용합니다."""
 import argparse
 from getpass import getpass
 import os
