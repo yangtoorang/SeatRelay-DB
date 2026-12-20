@@ -1,4 +1,5 @@
 @echo off
+rem Start SeatRelay with the local PostgreSQL instance. Pass --verify to run tests.
 setlocal
 cd /d "%~dp0"
 call prepare.cmd local

@@ -1,10 +1,11 @@
-# Credentials and local state
+# Local credentials and database settings
 .env
 .env.*
 !.env.example
 *.key
 *.log
 .pgpass
+# Python and Node dependencies
 __pycache__/
 *.py[cod]
 .venv/
@@ -15,10 +16,12 @@ build/
 dist/
 *.egg-info/
 .pytest_cache/
+# Local test output and OS files
 verification-local.txt
 Thumbs.db
 .DS_Store
 ~$*
+# Submission archives and LaTeX build files
 *.zip
 *.aux
 *.out
@@ -28,4 +31,5 @@ Thumbs.db
 *.fdb_latexmk
 *.xdv
 
+# Posters are loaded from the URLs in src/posters.json.
 src/static/posters/

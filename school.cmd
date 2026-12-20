@@ -1,4 +1,5 @@
 @echo off
+rem Connect to the school database using the settings entered at startup.
 setlocal
 cd /d "%~dp0"
 call prepare.cmd school

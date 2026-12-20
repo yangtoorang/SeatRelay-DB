@@ -1,5 +1,5 @@
 @echo off
-rem Called from school.cmd or start.cmd. All variables stay inside the caller's setlocal.
+rem Both launchers use this environment. Only start.cmd needs the local PostgreSQL package.
 if not defined SEATRELAY_HOME set "SEATRELAY_HOME=%LOCALAPPDATA%\SeatRelay"
 set "VENV=%SEATRELAY_HOME%\venv"
 set "PY=%VENV%\Scripts\python.exe"

@@ -1,4 +1,5 @@
 @echo off
+rem Run the local checks and keep the result in verification-local.txt.
 setlocal
 cd /d "%~dp0"
 set "PYTHONUTF8=1"

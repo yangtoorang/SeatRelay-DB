@@ -1,28 +1,32 @@
 # SeatRelay
 
-공연 회차에서 원하는 좌석을 예매하거나, 이미 예매된 좌석의 취소표를 기다리는 웹 앱입니다.  
-예매를 취소하면 자동 배정에 미리 동의한 첫 대기자에게 좌석이 넘어갑니다. 기존 예매 취소와 재배정은 한 트랜잭션으로 처리합니다.  
-관리자는 작품과 회차를 개설하고 장르별 예매율과 좌석별 대기 현황을 확인할 수 있습니다.
+SeatRelay는 원하는 공연의 특정 좌석을 예매하거나 그 자리의 취소표를 기다릴 수 있는 웹 앱입니다.
+
+예를 들어 A-01에 두 사람이 차례로 대기를 신청하면, 기존 예매자가 취소하는 순간 첫 번째 대기자의 예매가 확정됩니다. 두 번째 대기자의 순번은 1번으로 바뀝니다. 대기 신청 때 자동 배정에 동의하므로 알림을 늦게 봐도 좌석은 그대로입니다.
+
+기존 예매 취소와 새 예매 등록은 하나의 트랜잭션으로 처리합니다. 관리자는 작품과 회차를 등록하고 좌석별 대기 현황과 장르별 예매율을 확인할 수 있습니다. 실제 결제는 구현 범위에서 제외했습니다.
 
 [최종 보고서](docs/SeatRelay_report.pdf) · [LaTeX 원본](docs/SeatRelay_report.tex) · [사용자 시나리오](docs/SeatRelay_user-scenario.md) · [ERD](docs/SeatRelay_erd.pdf) · [명세서](docs/SeatRelay_spec.xlsx) · [발표자료](slides/SeatRelay_slides.pdf)
 
 ## 발표 영상
 
-**[SeatRelay 발표 영상 보기 · 4분 26초](https://youtu.be/QGyRuoaKDhE)**
+[SeatRelay 발표 영상 보기 · 4분 26초](https://youtu.be/QGyRuoaKDhE)
 
 <a id="demo-video"></a>
 
 ## 시연 동영상
 
-**[SeatRelay 시연 영상 보기 · 6분 22초](https://youtu.be/WwK7SdqNTtI)**
+[SeatRelay 시연 영상 보기 · 6분 22초](https://youtu.be/WwK7SdqNTtI)
+
+아래 시간을 누르면 해당 장면부터 재생됩니다. 시연에서는 A가 예매한 A-01에 B와 C가 차례로 대기합니다.
 
 | 영상 바로가기 | 확인할 장면 | 결과 |
 |---|---|---|
-| [02:52](https://youtu.be/WwK7SdqNTtI?t=172s) | [취소표 자동 배정](docs/demo_confirmed.png) | A가 취소한 A-01을 첫 대기자 B가 배정받고 C는 대기 1번이 됩니다. |
+| [02:52](https://youtu.be/WwK7SdqNTtI?t=172s) | [취소표 자동 배정](docs/demo_confirmed.png) | A가 취소하면 B의 예매가 확정되고 C는 대기 1번이 됩니다. |
 | [03:39](https://youtu.be/WwK7SdqNTtI?t=219s) | 관리자 회차별 현황 | 총 3석 중 확정 1석, 잔여 2석, 대기 1명, 예매율 33.3%입니다. |
 | [04:04](https://youtu.be/WwK7SdqNTtI?t=244s) | [중복 좌석 코드 입력](docs/demo_invalid.png) | 같은 좌석을 두 번 입력하면 회차 등록을 거절합니다. |
 | [05:05](https://youtu.be/WwK7SdqNTtI?t=305s) | [동시 예매와 중복 취소](docs/demo_concurrency.png) | 예매 요청 2건 중 1건만 성공하고, 중복 취소 시 자동 배정도 한 번만 일어납니다. |
-| [05:44](https://youtu.be/WwK7SdqNTtI?t=344s) | [커밋 전 연결 종료와 롤백](docs/demo_rollback.png) | 독립된 연결에서 A의 예매와 B 1번, C 2번을 확인합니다. |
+| [05:44](https://youtu.be/WwK7SdqNTtI?t=344s) | [커밋 전 연결 종료와 롤백](docs/demo_rollback.png) | 다른 DB 연결에서 조회하면 A의 예매가 그대로 남아 있고 B는 1번, C는 2번입니다. |
 | [06:04](https://youtu.be/WwK7SdqNTtI?t=364s) | 전체 테스트 결과 | 30건 모두 통과했습니다. |
 
 ## 실행 환경
@@ -33,7 +37,9 @@
 
 ## 빈 데이터베이스에서 실행하기
 
-저장소의 루트 폴더에서 실행합니다. 같은 이름의 DB가 있다면 새 DB 이름으로 바꾸고 `.env`의 `PGDATABASE`에도 같은 이름을 넣으세요. 초기화 명령은 빈 DB에 한 번만 실행합니다. 로컬 PostgreSQL의 기본 관리 역할 `postgres`와 포트 5432를 사용합니다.
+Windows에서 시연만 하려면 `start.cmd`를 실행하면 됩니다. 아래는 PostgreSQL을 직접 설치한 경우의 실행 순서입니다.
+
+저장소 최상위 폴더에서 실행합니다. 이미 같은 이름의 DB가 있다면 새 이름을 정하고 `.env`의 `PGDATABASE`에도 같은 이름을 넣으세요. 초기화 명령은 빈 DB에 한 번만 실행합니다. 로컬 PostgreSQL의 기본 관리 역할 `postgres`와 포트 5432를 사용합니다.
 
 ### 1. 스키마 생성과 초기 데이터 입력
 
@@ -79,7 +85,7 @@ python3.12 -m venv .venv
 
 ## 네 가지 시연과 검증
 
-웹 시연용 계정은 관리자 `admin`과 관객 `guest_a`, `guest_b`, `guest_c`, `guest_d`입니다. 이 가상 계정의 웹 로그인 암호는 모두 `SeatRelay-demo!`입니다. DB 계정과는 별개입니다. 계정별로 브라우저 프로필을 분리하거나 로그아웃 후 계정을 바꿉니다.
+시연에는 관리자 `admin`과 관객 `guest_a`, `guest_b`, `guest_c`, `guest_d`를 사용합니다. 웹 로그인 암호는 모두 `SeatRelay-demo!`입니다. DB 계정과는 별개입니다. 계정별로 브라우저 프로필을 분리하거나 로그아웃 후 계정을 바꿉니다.
 
 ### 영상과 같은 Windows 간편 실행 환경
 
@@ -92,7 +98,7 @@ $log | Select-String 'TEST-12|TEST-04'
 $log | Select-String '^Ran 30|^OK$|^FAIL|^ERROR' -CaseSensitive
 ```
 
-TEST-12가 커밋 전에 DB 연결을 종료하고 별도 연결로 복구 상태를 확인합니다. 웹 앱을 종료하는 Ctrl+C와는 별개의 동작입니다.
+Ctrl+C는 웹 앱을 종료하는 데 사용합니다. 커밋 직전에 DB 연결을 끊고 다른 연결로 예매와 순번을 확인하는 과정은 TEST-12가 자동으로 수행합니다.
 
 ### 수동 설치 환경에서 상황별로 실행하기
 
@@ -120,12 +126,12 @@ TEST-12가 커밋 전에 DB 연결을 종료하고 별도 연결로 복구 상�
 
 | 상황 | 재현 절차 | 확인할 결과 |
 |---|---|---|
-| 정상 실행 및 검증 | 관리자가 기존 작품에 미래 회차를 개설하고 좌석 3개(A-01, A-02, B-01)를 등록합니다. A가 A-01을 예매하고 B와 C가 차례로 대기한 뒤 A가 취소합니다. | B에게 자동 배정 알림이 표시되고 C가 1번이 됩니다. 세 좌석 중 확정 1석, 잔여 2석, 대기 1명, 예매율 33.3%입니다. TEST-01, 03에서 좌석과 내역을 조회합니다. |
-| 동시 트랜잭션 | `concurrent`가 독립된 DB 연결 2개를 동시에 출발시켜 동일 좌석을 예매합니다. 별도 사례에서 한 예매의 취소도 동시 요청합니다. | TEST-02는 성공 1건, 거절 1건과 유효 예매 1건을 확인합니다. TEST-30은 자동 배정이 한 번만 발생하는지 검사합니다. |
+| 정상 실행 및 검증 | 관리자가 기존 작품에 새 회차를 열고 좌석 3개(A-01, A-02, B-01)를 등록합니다. A가 A-01을 예매하고 B와 C가 차례로 대기한 뒤 A가 취소합니다. | B에게 자동 배정 알림이 표시되고 C가 1번이 됩니다. 세 좌석 중 확정 1석, 잔여 2석, 대기 1명, 예매율 33.3%입니다. TEST-01, 03에서 좌석과 내역을 조회합니다. |
+| 동시 트랜잭션 | `concurrent`에서는 두 DB 연결로 같은 좌석에 동시에 예매를 요청합니다. 같은 예매를 두 번 취소하는 상황도 따로 확인합니다. | TEST-02는 성공 1건, 거절 1건과 유효 예매 1건을 확인합니다. TEST-30은 자동 배정이 한 번만 발생하는지 검사합니다. |
 | 잘못된 입력 | 관리자 화면에서 다른 시작 시각을 고르고 `A-01, A-01`로 등록을 시도한 뒤 회차 목록을 다시 조회합니다. `invalid`는 빈 목록과 형식 오류, 잘못된 대기 이동도 검사합니다. | TEST-13에서 잘못 등록된 공연은 0건입니다. TEST-08에서 세 요청을 거절한 후에도 기존 대기 1번이 유지됩니다. |
 | 실행 중 중단과 롤백 | `rollback`이 취소와 대기 상태 변경 후 커밋 전에 DB 연결을 닫습니다. 별도 사례에서 새 예매 삽입 시 CHECK 위반을 유도합니다. | TEST-12와 TEST-04에서 독립 연결로 A의 원래 예매, B 1번, C 2번을 확인합니다. |
 
-전체 테스트는 `--verify`로 실행합니다. [검증 절차](docs/verification.md), [기존 30건의 실행 기록과 EXPLAIN](docs/verification.txt), [학교 스키마 점검 SQL](docs/check.sql)을 참고하세요. 아래 SQL은 수동 설치 DB에서 실행하며 같은 좌석을 중복 예매한 행이 없으면 0행을 반환합니다.
+전체 테스트는 `--verify`로 실행합니다. [12월 20일 재검증](https://github.com/yangtoorang/SeatRelay-DB/actions/runs/50590589130)에서 30건과 시연 4개가 모두 통과했습니다. [검증 절차](docs/verification.md), [테스트 30건의 실행 기록과 EXPLAIN](docs/verification.txt), [학교 스키마 점검 SQL](docs/check.sql)을 참고하세요. 아래 SQL은 수동 설치 DB에서 실행하며 같은 좌석을 중복 예매한 행이 없으면 0행을 반환합니다.
 
 ```sql
 SELECT performance_id, seat_code, COUNT(*) AS active_count
@@ -158,4 +164,4 @@ xelatex -no-shell-escape -halt-on-error SeatRelay_report.tex
 
 ### 자료 출처
 
-작품 목록은 [영화 상영 정보](https://matine.day/movies/)와 [공연 목록](https://festival.ttpk.co.kr/performances/month/2026-12)을 참고했습니다. 공개본은 영화진흥위원회 KOBIS와 공연예술통합전산망 KOPIS의 포스터 URL을 사용하므로 이미지 표시에 인터넷 연결이 필요합니다. [이미지 출처](src/posters.json)와 [화면 표시 기준](docs/films.md)을 함께 제공합니다.
+작품 목록은 [영화 상영 정보](https://matine.day/movies/)와 [공연 목록](https://festival.ttpk.co.kr/performances/month/2026-12)을 참고했습니다. 포스터는 영화진흥위원회(KOBIS)와 공연예술통합전산망(KOPIS)에서 불러옵니다. 이미지를 보려면 인터넷에 연결해야 합니다. [이미지 출처](src/posters.json)와 [화면 표시 기준](docs/films.md)을 함께 제공합니다.
