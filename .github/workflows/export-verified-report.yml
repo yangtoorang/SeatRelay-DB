@@ -1,0 +1,26 @@
+name: SeatRelay report verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-verified-report.yml']
+permissions:
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read the compiled SeatRelay report
+        uses: actions/download-artifact@v4
+        with:
+          name: SeatRelay-report
+          run-id: 50590589004
+          github-token: ${{ github.token }}
+          path: report
+      - name: Verify and export the public report
+        working-directory: report
+        run: |
+          echo '89664caedc4d091d6eefab648bba4abeb9234379ca205036a3c3c325e54b9dd8  SeatRelay_report.pdf' | sha256sum --check -
+          echo "::group::Public SeatRelay_report.pdf (base64)"
+          base64 -w 4096 SeatRelay_report.pdf
+          echo "::endgroup::"
